@@ -11,20 +11,33 @@ getgenv()[UNIQUE_NAMESPACE] = true
 --------------------------------------------------------------------------------
 
 local ENV = getgenv and getgenv() or _G
-local RuntimeConfig = ENV.TRACKSTAT_CONFIG or {}
+
+local TrackStatConfig =
+    type(ENV.TRACKSTAT_CONFIG) == "table"
+    and ENV.TRACKSTAT_CONFIG
+    or {}
+
+local GlobalConfig =
+    type(_G.Config) == "table"
+    and _G.Config
+    or {}
 
 local ClientToken =
-    RuntimeConfig.ClientToken
+    TrackStatConfig.ClientToken
+    or GlobalConfig.ClientToken
     or ENV.TRACKSTAT_CLIENT_TOKEN
 
 local HasNoteTag =
-    rawget(RuntimeConfig, "Note") ~= nil
+    rawget(TrackStatConfig, "Note") ~= nil
+    or rawget(GlobalConfig, "Note") ~= nil
     or rawget(ENV, "TRACKSTAT_NOTE") ~= nil
 
 local NoteTag
 
-if rawget(RuntimeConfig, "Note") ~= nil then
-    NoteTag = RuntimeConfig.Note
+if rawget(TrackStatConfig, "Note") ~= nil then
+    NoteTag = TrackStatConfig.Note
+elseif rawget(GlobalConfig, "Note") ~= nil then
+    NoteTag = GlobalConfig.Note
 elseif rawget(ENV, "TRACKSTAT_NOTE") ~= nil then
     NoteTag = ENV.TRACKSTAT_NOTE
 end
@@ -45,9 +58,13 @@ if HasNoteTag then
     NoteTag = string.sub(NoteTag, 1, 64)
 end
 
+ENV.TRACKSTAT_CONFIG = nil
 ENV.TRACKSTAT_CLIENT_TOKEN = nil
 ENV.TRACKSTAT_NOTE = nil
-ENV.TRACKSTAT_CONFIG = nil
+
+if type(_G.Config) == "table" then
+    _G.Config.ClientToken = nil
+end
 
 local CFG = {
     ApiBaseUrl          = "https://cooltrackstat.uk", -- For VPS/public usage, replace with public HTTPS domain.
@@ -61,7 +78,7 @@ local CFG = {
     MaxApprovedStackAmountPerBatch = 10000,
 
     -- Max SendBatch entries per batch (game limit)
-    MaxEntriesPerBatch  = 9999,
+    MaxEntriesPerBatch  = 18,
 
     GiftCooldown        = 3.5,
 
@@ -70,7 +87,7 @@ local CFG = {
     IdlePollInterval    = 30,
     StopAckRepeatCount  = 3,
 
-    DebugLogs           = true,
+    DebugLogs           = false,
     VerboseInventoryLogs = false,
     VerboseGardenLogs   = false,
     VerboseSnapshotItems= false,
@@ -79,7 +96,7 @@ local CFG = {
     
     -- SAFETY: Dry-run mode by default
     -- Set to true to actually execute SendBatch/Trade logic in Roblox
-    REAL_SEND_ENABLED   = false
+    REAL_SEND_ENABLED   = true
 }
 
 --------------------------------------------------------------------------------
